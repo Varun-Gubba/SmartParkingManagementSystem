@@ -28,12 +28,15 @@ public class AdminDashboardFrame extends JFrame {
     private JLabel occupiedSlotsLabel;
     private JLabel vacantSlotsLabel;
     private JLabel revenueTotalLabel;
+    private JLabel totalIncomeLabel;
     private JLabel parkingFeesLabel;
     private JLabel serviceChargesLabel;
     private JLabel gstLabel;
     private JPanel occupancyPanel;
     private JPanel revenuePanel;
-    private JPanel bookingsPanelContainer;
+    private JPanel cityRevenueContainer;
+    private JTable overviewBookingsTable;
+    private DefaultTableModel overviewTableModel;
     private JTable bookingsTable;
     private JTable alertsTable;
     private DefaultTableModel tableModel;
@@ -50,29 +53,58 @@ public class AdminDashboardFrame extends JFrame {
     private void initializeUI() {
         setTitle("Smart Parking Management System - Admin Dashboard");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1000, 760);
+        setSize(1080, 760);
         setLocationRelativeTo(null);
         setResizable(true);
 
-        // Header Panel
-        JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setBackground(new Color(25, 42, 86));
-        headerPanel.setBorder(BorderFactory.createEmptyBorder(10, 15, 10, 15));
+        // Top navigation bar
+        JPanel topBar = new JPanel(new BorderLayout());
+        topBar.setBackground(new Color(18, 24, 34));
+        topBar.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
 
-        JLabel titleLabel = new JLabel("Admin Dashboard");
-        titleLabel.setFont(new Font("Arial", Font.BOLD, 26));
-        titleLabel.setForeground(Color.WHITE);
-        headerPanel.add(titleLabel, BorderLayout.WEST);
+        JLabel brandLabel = new JLabel("SmartPark Admin");
+        brandLabel.setFont(new Font("Arial", Font.BOLD, 22));
+        brandLabel.setForeground(new Color(129, 188, 255));
+        topBar.add(brandLabel, BorderLayout.WEST);
 
-        JLabel adminLabel = new JLabel("Admin: " + admin.getUsername());
-        adminLabel.setFont(new Font("Arial", Font.PLAIN, 14));
-        adminLabel.setForeground(Color.WHITE);
-        headerPanel.add(adminLabel, BorderLayout.EAST);
+        JPanel rightBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        rightBar.setOpaque(false);
+        JLabel adminBadge = new JLabel("Admin");
+        adminBadge.setFont(new Font("Arial", Font.BOLD, 12));
+        adminBadge.setForeground(new Color(255, 255, 255));
+        adminBadge.setBorder(BorderFactory.createLineBorder(new Color(255, 255, 255, 120), 1));
+        adminBadge.setOpaque(true);
+        adminBadge.setBackground(new Color(34, 48, 79));
+        adminBadge.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+        rightBar.add(adminBadge);
 
-        // Summary cards
+        JButton signOutButton = new JButton("Sign out");
+        signOutButton.setFont(new Font("Arial", Font.BOLD, 12));
+        signOutButton.setForeground(Color.WHITE);
+        signOutButton.setBackground(new Color(70, 130, 180));
+        signOutButton.setFocusPainted(false);
+        signOutButton.addActionListener(e -> logout());
+        rightBar.add(signOutButton);
+
+        topBar.add(rightBar, BorderLayout.EAST);
+
+        // Overview tab content
+        JPanel overviewPanel = new JPanel(new BorderLayout());
+        overviewPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        overviewPanel.setBackground(new Color(28, 34, 44));
+
+        JPanel overviewHeader = new JPanel();
+        overviewHeader.setLayout(new BoxLayout(overviewHeader, BoxLayout.Y_AXIS));
+        overviewHeader.setOpaque(false);
+
+        JLabel overviewTitle = new JLabel("Overview");
+        overviewTitle.setFont(new Font("Arial", Font.BOLD, 26));
+        overviewTitle.setForeground(Color.WHITE);
+        overviewHeader.add(overviewTitle);
+        overviewHeader.add(Box.createVerticalStrut(15));
+
         JPanel summaryPanel = new JPanel(new GridLayout(1, 3, 20, 20));
-        summaryPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-        summaryPanel.setBackground(new Color(245, 245, 245));
+        summaryPanel.setOpaque(false);
 
         JPanel totalSlotsPanel = createStatPanel("Total slots", "0");
         totalSlotsLabel = (JLabel) totalSlotsPanel.getComponent(1);
@@ -86,72 +118,139 @@ public class AdminDashboardFrame extends JFrame {
         vacantSlotsLabel = (JLabel) vacantPanel.getComponent(1);
         summaryPanel.add(vacantPanel);
 
-        // Metrics panel for occupancy and revenue
+        overviewHeader.add(summaryPanel);
+        overviewPanel.add(overviewHeader, BorderLayout.NORTH);
+
         JPanel metricsPanel = new JPanel(new GridLayout(1, 2, 20, 20));
-        metricsPanel.setBorder(BorderFactory.createEmptyBorder(0, 20, 20, 20));
-        metricsPanel.setBackground(new Color(245, 245, 245));
+        metricsPanel.setOpaque(false);
+        metricsPanel.setBorder(BorderFactory.createEmptyBorder(20, 0, 20, 0));
 
         occupancyPanel = new JPanel();
         occupancyPanel.setLayout(new BoxLayout(occupancyPanel, BoxLayout.Y_AXIS));
-        occupancyPanel.setBackground(Color.WHITE);
+        occupancyPanel.setBackground(new Color(38, 48, 66));
         occupancyPanel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(200, 200, 200), 1),
+                BorderFactory.createLineBorder(new Color(70, 90, 120), 1),
                 BorderFactory.createEmptyBorder(20, 20, 20, 20)));
 
         JLabel occupancyTitle = new JLabel("Location occupancy");
         occupancyTitle.setFont(new Font("Arial", Font.BOLD, 18));
-        occupancyTitle.setForeground(new Color(40, 40, 40));
+        occupancyTitle.setForeground(Color.WHITE);
         occupancyPanel.add(occupancyTitle);
         occupancyPanel.add(Box.createVerticalStrut(15));
-
         metricsPanel.add(occupancyPanel);
 
         revenuePanel = new JPanel();
         revenuePanel.setLayout(new BoxLayout(revenuePanel, BoxLayout.Y_AXIS));
-        revenuePanel.setBackground(Color.WHITE);
+        revenuePanel.setBackground(new Color(38, 48, 66));
         revenuePanel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(200, 200, 200), 1),
+                BorderFactory.createLineBorder(new Color(70, 90, 120), 1),
                 BorderFactory.createEmptyBorder(20, 20, 20, 20)));
 
         JLabel revenueTitle = new JLabel("Today's revenue");
         revenueTitle.setFont(new Font("Arial", Font.BOLD, 18));
-        revenueTitle.setForeground(new Color(40, 40, 40));
+        revenueTitle.setForeground(Color.WHITE);
         revenuePanel.add(revenueTitle);
         revenuePanel.add(Box.createVerticalStrut(15));
 
         revenueTotalLabel = createLargeValueLabel("Rs. 0");
+        revenueTotalLabel.setForeground(new Color(129, 188, 255));
         revenuePanel.add(revenueTotalLabel);
+        revenuePanel.add(Box.createVerticalStrut(20));
+
+        revenuePanel.add(createRevenueRow("Total income generated", "Rs. 0"));
         revenuePanel.add(Box.createVerticalStrut(20));
 
         revenuePanel.add(createRevenueRow("Parking fees", "Rs. 0"));
         revenuePanel.add(createRevenueRow("Service charges", "Rs. 0"));
         revenuePanel.add(createRevenueRow("GST collected", "Rs. 0"));
+        revenuePanel.add(Box.createVerticalStrut(20));
+
+        JLabel cityRevenueHeader = new JLabel("City revenue");
+        cityRevenueHeader.setFont(new Font("Arial", Font.BOLD, 16));
+        cityRevenueHeader.setForeground(Color.WHITE);
+        revenuePanel.add(cityRevenueHeader);
+        revenuePanel.add(Box.createVerticalStrut(12));
+
+        cityRevenueContainer = new JPanel();
+        cityRevenueContainer.setLayout(new BoxLayout(cityRevenueContainer, BoxLayout.Y_AXIS));
+        cityRevenueContainer.setOpaque(false);
+        revenuePanel.add(cityRevenueContainer);
 
         metricsPanel.add(revenuePanel);
 
-        // Tabbed Panel for bookings and alerts
-        JTabbedPane tabbedPane = new JTabbedPane();
+        JPanel overviewContent = new JPanel();
+        overviewContent.setLayout(new BoxLayout(overviewContent, BoxLayout.Y_AXIS));
+        overviewContent.setOpaque(false);
+        overviewContent.add(metricsPanel);
+        overviewContent.add(Box.createVerticalStrut(20));
 
+        JPanel activePanel = new JPanel(new BorderLayout());
+        activePanel.setOpaque(false);
+        activePanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(70, 90, 120), 1),
+                BorderFactory.createEmptyBorder(20, 20, 20, 20)));
+
+        JLabel activeLabel = new JLabel("Active bookings");
+        activeLabel.setFont(new Font("Arial", Font.BOLD, 18));
+        activeLabel.setForeground(Color.WHITE);
+        activePanel.add(activeLabel, BorderLayout.NORTH);
+
+        String[] overviewColumns = {"Booking ID", "User", "Slot", "Location", "Vehicle", "Duration", "Status"};
+        overviewTableModel = new DefaultTableModel(overviewColumns, 0);
+        overviewBookingsTable = new JTable(overviewTableModel);
+        overviewBookingsTable.setRowHeight(28);
+        overviewBookingsTable.setFont(new Font("Arial", Font.PLAIN, 12));
+        overviewBookingsTable.setBackground(new Color(46, 56, 76));
+        overviewBookingsTable.setForeground(Color.WHITE);
+        overviewBookingsTable.setGridColor(new Color(70, 90, 120));
+        activePanel.add(new JScrollPane(overviewBookingsTable), BorderLayout.CENTER);
+
+        overviewContent.add(activePanel);
+        overviewPanel.add(overviewContent, BorderLayout.CENTER);
+
+        // All bookings tab
         JPanel bookingsTabPanel = new JPanel(new BorderLayout());
         bookingsTabPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        bookingsTabPanel.setBackground(new Color(38, 48, 66));
 
-        String[] columnNames = {"Booking ID", "Slot ID", "Vehicle Number", "Hours", "Total Fee", "Date"};
-        tableModel = new DefaultTableModel(columnNames, 0);
+        String[] bookingColumns = {"Booking ID", "Slot ID", "Vehicle Number", "Hours", "Total Fee", "Date"};
+        tableModel = new DefaultTableModel(bookingColumns, 0);
         bookingsTable = new JTable(tableModel);
         bookingsTable.setRowHeight(25);
-        bookingsTable.setFont(new Font("Arial", Font.PLAIN, 11));
-        bookingsTabPanel.add(new JScrollPane(bookingsTable), BorderLayout.CENTER);
-        tabbedPane.addTab("Bookings", bookingsTabPanel);
+        bookingsTable.setFont(new Font("Arial", Font.PLAIN, 12));
+        bookingsTable.setBackground(new Color(46, 56, 76));
+        bookingsTable.setForeground(Color.WHITE);
+        bookingsTable.setGridColor(new Color(70, 90, 120));
+        bookingsTable.setSelectionBackground(new Color(60, 80, 120));
+        bookingsTable.setSelectionForeground(Color.WHITE);
+        bookingsTable.getTableHeader().setBackground(new Color(38, 48, 66));
+        bookingsTable.getTableHeader().setForeground(Color.WHITE);
+        bookingsTable.getTableHeader().setFont(new Font("Arial", Font.BOLD, 12));
+        JScrollPane bookingsScrollPane = new JScrollPane(bookingsTable);
+        bookingsScrollPane.getViewport().setBackground(new Color(38, 48, 66));
+        bookingsTabPanel.add(bookingsScrollPane, BorderLayout.CENTER);
 
+        // Alerts tab
         JPanel alertsPanel = new JPanel(new BorderLayout());
         alertsPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        alertsPanel.setBackground(new Color(28, 34, 44));
 
         String[] alertColumns = {"Booking ID", "User", "Slot", "City", "Overdue Hours", "Extra Fee", "Status"};
         alertsTableModel = new DefaultTableModel(alertColumns, 0);
         alertsTable = new JTable(alertsTableModel);
         alertsTable.setRowHeight(25);
-        alertsTable.setFont(new Font("Arial", Font.PLAIN, 11));
-        alertsPanel.add(new JScrollPane(alertsTable), BorderLayout.CENTER);
+        alertsTable.setFont(new Font("Arial", Font.PLAIN, 12));
+        alertsTable.setBackground(new Color(46, 56, 76));
+        alertsTable.setForeground(Color.WHITE);
+        alertsTable.setGridColor(new Color(70, 90, 120));
+        alertsTable.setSelectionBackground(new Color(60, 80, 120));
+        alertsTable.setSelectionForeground(Color.WHITE);
+        alertsTable.getTableHeader().setBackground(new Color(38, 48, 66));
+        alertsTable.getTableHeader().setForeground(Color.WHITE);
+        alertsTable.getTableHeader().setFont(new Font("Arial", Font.BOLD, 12));
+        JScrollPane alertsScrollPane = new JScrollPane(alertsTable);
+        alertsScrollPane.getViewport().setBackground(new Color(38, 48, 66));
+        alertsPanel.add(alertsScrollPane, BorderLayout.CENTER);
 
         JPanel alertButtonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
         alertButtonPanel.setOpaque(false);
@@ -166,52 +265,45 @@ public class AdminDashboardFrame extends JFrame {
         alertButtonPanel.add(billButton);
 
         alertsPanel.add(alertButtonPanel, BorderLayout.SOUTH);
+
+        JTabbedPane tabbedPane = new JTabbedPane();
+        tabbedPane.setFont(new Font("Arial", Font.BOLD, 14));
+        tabbedPane.addTab("Overview", overviewPanel);
+        tabbedPane.addTab("Bookings", bookingsTabPanel);
         tabbedPane.addTab("Alerts", alertsPanel);
 
-        // Footer Panel
+        JPanel mainPanel = new JPanel(new BorderLayout());
+        mainPanel.setBackground(new Color(28, 34, 44));
+        mainPanel.add(topBar, BorderLayout.NORTH);
+        mainPanel.add(tabbedPane, BorderLayout.CENTER);
+
         JPanel footerPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
-        footerPanel.setBackground(new Color(245, 245, 245));
+        footerPanel.setBackground(new Color(28, 34, 44));
 
         JButton refreshButton = new JButton("Refresh");
         refreshButton.setFont(new Font("Arial", Font.BOLD, 12));
         refreshButton.addActionListener(e -> loadStatistics());
         footerPanel.add(refreshButton);
 
-        JButton logoutButton = new JButton("Logout");
-        logoutButton.setFont(new Font("Arial", Font.BOLD, 12));
-        logoutButton.setBackground(new Color(220, 20, 60));
-        logoutButton.setForeground(Color.WHITE);
-        logoutButton.addActionListener(e -> logout());
-        footerPanel.add(logoutButton);
-
-        // Main Layout
-        JPanel centerPanel = new JPanel(new BorderLayout());
-        centerPanel.add(summaryPanel, BorderLayout.NORTH);
-        centerPanel.add(metricsPanel, BorderLayout.CENTER);
-        centerPanel.add(tabbedPane, BorderLayout.SOUTH);
-
-        JPanel mainPanel = new JPanel(new BorderLayout());
-        mainPanel.add(headerPanel, BorderLayout.NORTH);
-        mainPanel.add(centerPanel, BorderLayout.CENTER);
         mainPanel.add(footerPanel, BorderLayout.SOUTH);
-
         add(mainPanel);
     }
 
     private JPanel createStatPanel(String label, String value) {
         JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(Color.WHITE);
-        panel.setBorder(BorderFactory.createLineBorder(new Color(200, 200, 200), 1));
-        panel.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        panel.setBackground(new Color(38, 48, 66));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(70, 90, 120), 1),
+                BorderFactory.createEmptyBorder(18, 18, 18, 18)));
 
         JLabel labelComponent = new JLabel(label);
         labelComponent.setFont(new Font("Arial", Font.BOLD, 14));
-        labelComponent.setForeground(new Color(56, 74, 122));
+        labelComponent.setForeground(Color.WHITE);
         panel.add(labelComponent, BorderLayout.NORTH);
 
         JLabel valueComponent = new JLabel(value);
-        valueComponent.setFont(new Font("Arial", Font.BOLD, 24));
-        valueComponent.setForeground(new Color(34, 139, 34));
+        valueComponent.setFont(new Font("Arial", Font.BOLD, 28));
+        valueComponent.setForeground(new Color(129, 188, 255));
         panel.add(valueComponent, BorderLayout.CENTER);
 
         return panel;
@@ -246,35 +338,25 @@ public class AdminDashboardFrame extends JFrame {
             serviceChargesLabel = valueLabel;
         } else if (title.equals("GST collected")) {
             gstLabel = valueLabel;
+        } else if (title.equals("Total income generated")) {
+            totalIncomeLabel = valueLabel;
         }
 
         return row;
     }
 
     private void loadStatistics() {
-        // Calculate totals
-        List<Booking> allBookings = db.getAllBookings();
-        double totalIncome = allBookings.stream().mapToDouble(Booking::getTotalFee).sum();
-
-        int totalSlots = 0;
-        int occupiedSlots = 0;
-        for (City city : parkingService.getAllCities()) {
-            List<Slot> allSlots = parkingService.getAllSlots(city.getCityId());
-            totalSlots += allSlots.size();
-            for (Slot slot : allSlots) {
-                if (slot.isOccupied()) {
-                    occupiedSlots++;
-                }
-            }
-        }
-
+        int totalSlots = db.getTotalSlotCount();
+        int occupiedSlots = db.getOccupiedSlotCount();
         int vacantSlots = totalSlots - occupiedSlots;
+
         totalSlotsLabel.setText(String.valueOf(totalSlots));
         occupiedSlotsLabel.setText(String.valueOf(occupiedSlots));
         vacantSlotsLabel.setText(String.valueOf(vacantSlots));
 
         loadOccupancyPanel();
-        loadTodayRevenue(allBookings);
+        loadTodayRevenue();
+        loadOverviewBookings();
         loadBookings();
         loadAlerts();
     }
@@ -284,48 +366,39 @@ public class AdminDashboardFrame extends JFrame {
 
         JLabel occupancyTitle = new JLabel("Location occupancy");
         occupancyTitle.setFont(new Font("Arial", Font.BOLD, 18));
-        occupancyTitle.setForeground(new Color(40, 40, 40));
+        occupancyTitle.setForeground(Color.WHITE);
         occupancyPanel.add(occupancyTitle);
         occupancyPanel.add(Box.createVerticalStrut(15));
 
-        for (City city : parkingService.getAllCities()) {
-            List<Slot> allSlots = parkingService.getAllSlots(city.getCityId());
-            int occupiedCount = 0;
-            for (Slot slot : allSlots) {
-                if (slot.isOccupied()) {
-                    occupiedCount++;
-                }
+        List<DatabaseConnection.CityOccupancy> stats = db.getCityOccupancyStats();
+        if (stats.isEmpty()) {
+            JLabel emptyLabel = new JLabel("No city occupancy data available.");
+            emptyLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+            emptyLabel.setForeground(new Color(180, 180, 180));
+            occupancyPanel.add(emptyLabel);
+        } else {
+            for (DatabaseConnection.CityOccupancy stat : stats) {
+                int totalSlots = stat.getTotalSlots();
+                int occupiedSlots = stat.getOccupiedSlots();
+                int vacantSlots = totalSlots - occupiedSlots;
+                occupancyPanel.add(createOccupancyRow(stat.getCityName(), occupiedSlots, totalSlots, vacantSlots));
+                occupancyPanel.add(Box.createVerticalStrut(15));
             }
-            occupancyPanel.add(createOccupancyRow(city.getCityName(), occupiedCount, allSlots.size()));
-            occupancyPanel.add(Box.createVerticalStrut(10));
         }
 
         occupancyPanel.revalidate();
         occupancyPanel.repaint();
     }
 
-    private void loadTodayRevenue(List<Booking> bookings) {
-        LocalDate today = LocalDate.now();
-        double todayRevenue = 0;
-
-        for (Booking booking : bookings) {
-            try {
-                LocalDate bookingDate = LocalDate.parse(booking.getBookingDate().substring(0, 10));
-                if (bookingDate.equals(today)) {
-                    todayRevenue += booking.getTotalFee();
-                }
-            } catch (Exception ignored) {
-            }
-        }
-
+    private void loadTodayRevenue() {
+        double todayRevenue = db.getTodaysRevenue();
         double serviceCharges = todayRevenue * 0.06;
         double gst = todayRevenue * 0.05;
-        double parkingFees = todayRevenue;
-        double totalCollected = parkingFees + serviceCharges + gst;
+        double totalCollected = todayRevenue + serviceCharges + gst;
 
         revenueTotalLabel.setText("Rs. " + String.format("%.2f", totalCollected));
         if (parkingFeesLabel != null) {
-            parkingFeesLabel.setText("Rs. " + String.format("%.2f", parkingFees));
+            parkingFeesLabel.setText("Rs. " + String.format("%.2f", todayRevenue));
         }
         if (serviceChargesLabel != null) {
             serviceChargesLabel.setText("Rs. " + String.format("%.2f", serviceCharges));
@@ -333,24 +406,91 @@ public class AdminDashboardFrame extends JFrame {
         if (gstLabel != null) {
             gstLabel.setText("Rs. " + String.format("%.2f", gst));
         }
+        if (totalIncomeLabel != null) {
+            double totalIncome = db.getTotalIncomeGenerated();
+            totalIncomeLabel.setText("Rs. " + String.format("%.2f", totalIncome));
+        }
+
+        if (cityRevenueContainer != null) {
+            cityRevenueContainer.removeAll();
+            for (City city : parkingService.getAllCities()) {
+                int occupiedSlots = db.getOccupiedSlotCountByCity(city.getCityId());
+                int totalSlots = db.getTotalSlotCountByCity(city.getCityId());
+                int vacantSlots = totalSlots - occupiedSlots;
+                int totalBookings = db.getTotalBookingCountByCity(city.getCityId());
+                double cityRevenue = db.getTodayRevenueByCity(city.getCityId());
+                cityRevenueContainer.add(createCityDetailRow(city.getCityName(), occupiedSlots, totalSlots, vacantSlots, totalBookings, cityRevenue));
+                cityRevenueContainer.add(Box.createVerticalStrut(10));
+            }
+            cityRevenueContainer.revalidate();
+            cityRevenueContainer.repaint();
+        }
     }
 
-    private JPanel createOccupancyRow(String cityName, int occupied, int total) {
-        JPanel rowPanel = new JPanel(new BorderLayout(10, 5));
+    private JPanel createCityDetailRow(String cityName, int occupiedSlots, int totalSlots, int vacantSlots, int bookingCount, double revenue) {
+        JPanel row = new JPanel(new BorderLayout(8, 8));
+        row.setOpaque(false);
+
+        JLabel nameLabel = new JLabel(cityName);
+        nameLabel.setFont(new Font("Arial", Font.BOLD, 13));
+        nameLabel.setForeground(Color.WHITE);
+        row.add(nameLabel, BorderLayout.WEST);
+
+        JLabel statsLabel = new JLabel(String.format("Booked: %d    Vacant: %d", occupiedSlots, vacantSlots));
+        statsLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+        statsLabel.setForeground(new Color(180, 180, 180));
+        row.add(statsLabel, BorderLayout.CENTER);
+
+        JLabel revenueLabel = new JLabel("Rs. " + String.format("%.2f", revenue));
+        revenueLabel.setFont(new Font("Arial", Font.BOLD, 13));
+        revenueLabel.setForeground(new Color(129, 188, 255));
+        row.add(revenueLabel, BorderLayout.EAST);
+
+        row.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(70, 90, 120)));
+        return row;
+    }
+
+    private JPanel createOccupancyRow(String cityName, int occupied, int total, int vacant) {
+        JPanel rowPanel = new JPanel();
+        rowPanel.setLayout(new BoxLayout(rowPanel, BoxLayout.Y_AXIS));
         rowPanel.setOpaque(false);
+        rowPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(70, 90, 120)),
+                BorderFactory.createEmptyBorder(10, 10, 10, 10)));
 
         JLabel label = new JLabel(cityName);
         label.setFont(new Font("Arial", Font.BOLD, 14));
-        label.setForeground(new Color(40, 40, 40));
-        rowPanel.add(label, BorderLayout.NORTH);
+        label.setForeground(Color.WHITE);
+        rowPanel.add(label);
+
+        JPanel statsRow = new JPanel(new GridLayout(1, 3, 10, 0));
+        statsRow.setOpaque(false);
+        statsRow.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
+
+        JLabel bookedLabel = new JLabel("Booked: " + occupied);
+        bookedLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+        bookedLabel.setForeground(new Color(180, 180, 180));
+        statsRow.add(bookedLabel);
+
+        JLabel vacantLabel = new JLabel("Vacant: " + vacant);
+        vacantLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+        vacantLabel.setForeground(new Color(180, 180, 180));
+        statsRow.add(vacantLabel);
+
+        JLabel totalLabel = new JLabel("Total: " + total);
+        totalLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+        totalLabel.setForeground(new Color(180, 180, 180));
+        statsRow.add(totalLabel);
+
+        rowPanel.add(statsRow);
 
         JProgressBar progressBar = new JProgressBar(0, Math.max(total, 1));
         progressBar.setValue(occupied);
-        progressBar.setStringPainted(true);
-        progressBar.setString(occupied + " / " + total);
-        progressBar.setForeground(new Color(34, 139, 34));
-        progressBar.setBackground(new Color(230, 230, 230));
-        rowPanel.add(progressBar, BorderLayout.SOUTH);
+        progressBar.setStringPainted(false);
+        progressBar.setForeground(occupied * 1.0 / Math.max(total, 1) > 0.7 ? new Color(255, 165, 0) : new Color(34, 139, 34));
+        progressBar.setBackground(new Color(60, 70, 90));
+        progressBar.setPreferredSize(new Dimension(0, 14));
+        rowPanel.add(progressBar);
 
         return rowPanel;
     }
@@ -369,6 +509,32 @@ public class AdminDashboardFrame extends JFrame {
                 booking.getBookingDate()
             };
             tableModel.addRow(row);
+        }
+    }
+
+    private void loadOverviewBookings() {
+        overviewTableModel.setRowCount(0);
+        List<Booking> bookings = db.getActiveBookings();
+
+        for (Booking booking : bookings) {
+            User user = db.getUserById(booking.getUserId());
+            City city = db.getCityById(booking.getCityId());
+            String username = user != null ? user.getUsername() : "Unknown";
+            String cityName = city != null ? city.getCityName() : booking.getCityId();
+            Object[] row = {
+                booking.getBookingId(),
+                username,
+                booking.getSlotId(),
+                cityName,
+                booking.getVehicleNumber(),
+                booking.getHours() + " hrs",
+                "Active"
+            };
+            overviewTableModel.addRow(row);
+        }
+
+        if (overviewTableModel.getRowCount() == 0) {
+            overviewTableModel.addRow(new Object[]{"-", "-", "-", "-", "-", "-", "No active bookings"});
         }
     }
 

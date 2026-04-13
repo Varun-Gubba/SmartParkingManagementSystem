@@ -26,6 +26,7 @@ public class DatabaseConnection {
         try {
             Class.forName(DRIVER);
             connection = DriverManager.getConnection(URL, USER, PASSWORD);
+            connection.setAutoCommit(true);
             System.out.println("Connected to MySQL Database successfully!");
             seedDefaultAdminIfEmpty();
         } catch (ClassNotFoundException e) {
@@ -240,6 +241,184 @@ public class DatabaseConnection {
         return 0;
     }
 
+    public static class CityOccupancy {
+        private final String cityId;
+        private final String cityName;
+        private final int totalSlots;
+        private final int occupiedSlots;
+
+        public CityOccupancy(String cityId, String cityName, int totalSlots, int occupiedSlots) {
+            this.cityId = cityId;
+            this.cityName = cityName;
+            this.totalSlots = totalSlots;
+            this.occupiedSlots = occupiedSlots;
+        }
+
+        public String getCityId() {
+            return cityId;
+        }
+
+        public String getCityName() {
+            return cityName;
+        }
+
+        public int getTotalSlots() {
+            return totalSlots;
+        }
+
+        public int getOccupiedSlots() {
+            return occupiedSlots;
+        }
+    }
+
+    public List<CityOccupancy> getCityOccupancyStats() {
+        List<CityOccupancy> stats = new ArrayList<>();
+        String query = "SELECT c.city_id, c.city_name, COUNT(ps.slot_id) AS total_slots, " +
+                       "SUM(ps.is_occupied) AS occupied_slots " +
+                       "FROM cities c " +
+                       "LEFT JOIN parking_slots ps ON ps.city_id = c.city_id " +
+                       "GROUP BY c.city_id, c.city_name";
+        try (Statement stmt = connection.createStatement()) {
+            ResultSet rs = stmt.executeQuery(query);
+            while (rs.next()) {
+                stats.add(new CityOccupancy(
+                        rs.getString("city_id"),
+                        rs.getString("city_name"),
+                        rs.getInt("total_slots"),
+                        rs.getInt("occupied_slots")
+                ));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return stats;
+    }
+
+    public int getActiveBookingCountByCity(String cityId) {
+        String query = "SELECT COUNT(*) as count FROM bookings b " +
+                       "JOIN parking_slots p ON b.slot_id = p.slot_id " +
+                       "WHERE b.city_id = ? AND p.is_occupied = TRUE " +
+                       "AND TIMESTAMPADD(HOUR, b.hours, b.booking_date) >= NOW()";
+        try (PreparedStatement stmt = connection.prepareStatement(query)) {
+            stmt.setString(1, cityId);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt("count");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    public int getTotalSlotCount() {
+        String query = "SELECT COUNT(*) as count FROM parking_slots";
+        try (Statement stmt = connection.createStatement()) {
+            ResultSet rs = stmt.executeQuery(query);
+            if (rs.next()) {
+                return rs.getInt("count");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    public int getOccupiedSlotCount() {
+        String query = "SELECT COUNT(*) as count FROM parking_slots WHERE is_occupied = TRUE";
+        try (Statement stmt = connection.createStatement()) {
+            ResultSet rs = stmt.executeQuery(query);
+            if (rs.next()) {
+                return rs.getInt("count");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    public int getOccupiedSlotCountByCity(String cityId) {
+        String query = "SELECT COUNT(*) as count FROM parking_slots WHERE city_id = ? AND is_occupied = TRUE";
+        try (PreparedStatement stmt = connection.prepareStatement(query)) {
+            stmt.setString(1, cityId);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt("count");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    public int getTotalSlotCountByCity(String cityId) {
+        String query = "SELECT COUNT(*) as count FROM parking_slots WHERE city_id = ?";
+        try (PreparedStatement stmt = connection.prepareStatement(query)) {
+            stmt.setString(1, cityId);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt("count");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    public int getTotalBookingCountByCity(String cityId) {
+        String query = "SELECT COUNT(*) as count FROM bookings WHERE city_id = ?";
+        try (PreparedStatement stmt = connection.prepareStatement(query)) {
+            stmt.setString(1, cityId);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt("count");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    public double getTodaysRevenue() {
+        String query = "SELECT IFNULL(SUM(total_fee), 0) as revenue FROM bookings WHERE DATE(booking_date) = CURDATE()";
+        try (Statement stmt = connection.createStatement()) {
+            ResultSet rs = stmt.executeQuery(query);
+            if (rs.next()) {
+                return rs.getDouble("revenue");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    public double getTodayRevenueByCity(String cityId) {
+        String query = "SELECT IFNULL(SUM(total_fee), 0) as revenue FROM bookings WHERE city_id = ? AND DATE(booking_date) = CURDATE()";
+        try (PreparedStatement stmt = connection.prepareStatement(query)) {
+            stmt.setString(1, cityId);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getDouble("revenue");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    public double getTotalIncomeGenerated() {
+        String query = "SELECT IFNULL(SUM(total_fee), 0) as revenue FROM bookings";
+        try (Statement stmt = connection.createStatement()) {
+            ResultSet rs = stmt.executeQuery(query);
+            if (rs.next()) {
+                return rs.getDouble("revenue");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
     public Slot getSlotById(String slotId) {
         String query = "SELECT * FROM parking_slots WHERE slot_id = ?";
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
@@ -260,15 +439,76 @@ public class DatabaseConnection {
         return null;
     }
 
-    public void bookSlot(String slotId, String vehicleNumber) {
-        String query = "UPDATE parking_slots SET is_occupied = TRUE, vehicle_number = ? WHERE slot_id = ?";
+    public boolean bookSlot(String slotId, String vehicleNumber) {
+        String query = "UPDATE parking_slots SET is_occupied = TRUE, vehicle_number = ? WHERE slot_id = ? AND is_occupied = FALSE";
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
             stmt.setString(1, vehicleNumber);
             stmt.setString(2, slotId);
-            stmt.executeUpdate();
+            int rowsUpdated = stmt.executeUpdate();
+            System.out.println("Slot booking update rows=" + rowsUpdated + " for slotId=" + slotId);
+            return rowsUpdated > 0;
         } catch (SQLException e) {
+            System.err.println("Error booking slot " + slotId + ": " + e.getMessage());
             e.printStackTrace();
         }
+        return false;
+    }
+
+    public boolean saveBookingTransaction(Booking booking) {
+        String updateSlotQuery = "UPDATE parking_slots SET is_occupied = TRUE, vehicle_number = ? WHERE slot_id = ? AND is_occupied = FALSE";
+        String insertBookingQuery = "INSERT INTO bookings (booking_id, user_id, slot_id, city_id, vehicle_number, hours, total_fee, booking_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        boolean initialAutoCommit = true;
+        try {
+            initialAutoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+
+            try (PreparedStatement slotStmt = connection.prepareStatement(updateSlotQuery)) {
+                slotStmt.setString(1, booking.getVehicleNumber());
+                slotStmt.setString(2, booking.getSlotId());
+                int slotRows = slotStmt.executeUpdate();
+                if (slotRows == 0) {
+                    connection.rollback();
+                    System.err.println("Failed to reserve slot in transaction: " + booking.getSlotId());
+                    return false;
+                }
+            }
+
+            try (PreparedStatement bookingStmt = connection.prepareStatement(insertBookingQuery)) {
+                bookingStmt.setString(1, booking.getBookingId());
+                bookingStmt.setInt(2, booking.getUserId());
+                bookingStmt.setString(3, booking.getSlotId());
+                bookingStmt.setString(4, booking.getCityId());
+                bookingStmt.setString(5, booking.getVehicleNumber());
+                bookingStmt.setInt(6, booking.getHours());
+                bookingStmt.setDouble(7, booking.getTotalFee());
+                bookingStmt.setString(8, booking.getBookingDate());
+                int rowsInserted = bookingStmt.executeUpdate();
+                if (rowsInserted == 0) {
+                    connection.rollback();
+                    System.err.println("Failed to insert booking record in transaction: " + booking.getBookingId());
+                    return false;
+                }
+            }
+
+            connection.commit();
+            System.out.println("Booking transaction committed for bookingId=" + booking.getBookingId());
+            return true;
+        } catch (SQLException e) {
+            try {
+                connection.rollback();
+            } catch (SQLException rollbackEx) {
+                rollbackEx.printStackTrace();
+            }
+            System.err.println("Error saving booking transaction for " + booking.getBookingId() + ": " + e.getMessage());
+            e.printStackTrace();
+        } finally {
+            try {
+                connection.setAutoCommit(initialAutoCommit);
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+        return false;
     }
 
     public void releaseSlot(String slotId) {
@@ -277,6 +517,7 @@ public class DatabaseConnection {
             stmt.setString(1, slotId);
             stmt.executeUpdate();
         } catch (SQLException e) {
+            System.err.println("Error releasing slot " + slotId + ": " + e.getMessage());
             e.printStackTrace();
         }
     }
@@ -294,8 +535,10 @@ public class DatabaseConnection {
             stmt.setDouble(7, booking.getTotalFee());
             stmt.setString(8, booking.getBookingDate());
             int rowsInserted = stmt.executeUpdate();
+            System.out.println("Booking insert rows=" + rowsInserted + " for bookingId=" + booking.getBookingId());
             return rowsInserted > 0;
         } catch (SQLException e) {
+            System.err.println("Error inserting booking " + booking.getBookingId() + ": " + e.getMessage());
             e.printStackTrace();
         }
         return false;
@@ -438,6 +681,32 @@ public class DatabaseConnection {
             e.printStackTrace();
         }
         return expiredBookings;
+    }
+
+    public List<Booking> getActiveBookings() {
+        List<Booking> activeBookings = new ArrayList<>();
+        String query = "SELECT * FROM bookings WHERE TIMESTAMPADD(HOUR, hours, booking_date) >= NOW() " +
+                       "AND slot_id IN (SELECT slot_id FROM parking_slots WHERE is_occupied = TRUE) " +
+                       "ORDER BY booking_date DESC";
+        try (Statement stmt = connection.createStatement()) {
+            ResultSet rs = stmt.executeQuery(query);
+            while (rs.next()) {
+                Booking booking = new Booking(
+                        rs.getString("booking_id"),
+                        rs.getInt("user_id"),
+                        rs.getString("slot_id"),
+                        rs.getString("city_id"),
+                        rs.getString("vehicle_number"),
+                        rs.getInt("hours"),
+                        rs.getDouble("total_fee"),
+                        rs.getString("booking_date")
+                );
+                activeBookings.add(booking);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return activeBookings;
     }
 
     public List<Booking> getBookingsByUser(int userId) {

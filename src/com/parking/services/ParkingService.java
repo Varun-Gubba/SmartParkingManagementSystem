@@ -85,21 +85,18 @@ public class ParkingService {
             return null; // Slot not available
         }
 
-        // Book the slot
-        db.bookSlot(slotId, vehicleNumber);
-
-        // Create booking record
+        // Book the slot and save booking in a single transactional operation
         String bookingId = generateBookingId();
         double totalFee = calculateFee(cityId, hours);
         String bookingDate = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
-        
         Booking booking = new Booking(bookingId, userId, slotId, cityId, vehicleNumber, hours, totalFee, bookingDate);
-        boolean bookingSaved = db.addBooking(booking);
+
+        boolean bookingSaved = db.saveBookingTransaction(booking);
         if (!bookingSaved) {
-            db.releaseSlot(slotId);
+            System.err.println("Booking transaction failed for bookingId=" + bookingId);
             return null;
         }
-        
+
         return booking;
     }
 

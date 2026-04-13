@@ -74,32 +74,40 @@ public class CitySelectionFrame extends JFrame {
 
         // Buttons Panel
         JPanel buttonsPanel = new JPanel();
-        buttonsPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 15, 0));
+        buttonsPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 15, 10));
         buttonsPanel.setBackground(new Color(240, 240, 240));
+        buttonsPanel.setPreferredSize(new Dimension(420, 90));
 
         selectButton = new JButton("Select City");
         selectButton.setPreferredSize(new Dimension(120, 40));
         selectButton.setFont(new Font("Arial", Font.BOLD, 12));
         selectButton.setBackground(new Color(70, 130, 180));
         selectButton.setForeground(Color.WHITE);
+        selectButton.setOpaque(true);
+        selectButton.setBorderPainted(false);
         selectButton.addActionListener(new SelectCityAction());
         buttonsPanel.add(selectButton);
-
-        logoutButton = new JButton("Logout");
-        logoutButton.setPreferredSize(new Dimension(120, 40));
-        logoutButton.setFont(new Font("Arial", Font.BOLD, 12));
-        logoutButton.setBackground(new Color(220, 20, 60));
-        logoutButton.setForeground(Color.WHITE);
-        logoutButton.addActionListener(e -> logout());
-        buttonsPanel.add(logoutButton);
 
         JButton dashboardButton = new JButton("Dashboard");
         dashboardButton.setPreferredSize(new Dimension(120, 40));
         dashboardButton.setFont(new Font("Arial", Font.BOLD, 12));
         dashboardButton.setBackground(new Color(34, 139, 34));
         dashboardButton.setForeground(Color.WHITE);
+        dashboardButton.setOpaque(true);
+        dashboardButton.setBorderPainted(false);
+        dashboardButton.setToolTipText("Open the user dashboard");
         dashboardButton.addActionListener(e -> openDashboard());
         buttonsPanel.add(dashboardButton);
+
+        logoutButton = new JButton("Logout");
+        logoutButton.setPreferredSize(new Dimension(120, 40));
+        logoutButton.setFont(new Font("Arial", Font.BOLD, 12));
+        logoutButton.setBackground(new Color(220, 20, 60));
+        logoutButton.setForeground(Color.WHITE);
+        logoutButton.setOpaque(true);
+        logoutButton.setBorderPainted(false);
+        logoutButton.addActionListener(e -> logout());
+        buttonsPanel.add(logoutButton);
 
         mainPanel.add(buttonsPanel);
 

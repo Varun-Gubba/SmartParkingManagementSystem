@@ -123,6 +123,7 @@ public class ParkingGridFrame extends JFrame {
         dashboardButton.setFont(new Font("Arial", Font.BOLD, 11));
         dashboardButton.setBackground(new Color(34, 139, 34));
         dashboardButton.setForeground(Color.WHITE);
+        dashboardButton.setToolTipText("Go back to your dashboard");
         dashboardButton.addActionListener(e -> openDashboard());
         buttonsPanel.add(dashboardButton);
 
@@ -132,6 +133,14 @@ public class ParkingGridFrame extends JFrame {
         backButton.setForeground(Color.WHITE);
         backButton.addActionListener(e -> goBack());
         buttonsPanel.add(backButton);
+
+        JButton exitButton = new JButton("Exit to Login");
+        exitButton.setFont(new Font("Arial", Font.BOLD, 11));
+        exitButton.setBackground(new Color(128, 128, 128));
+        exitButton.setForeground(Color.WHITE);
+        exitButton.setToolTipText("Return to the main login page");
+        exitButton.addActionListener(e -> returnToLogin());
+        buttonsPanel.add(exitButton);
 
         footerPanel.add(buttonsPanel);
         mainPanel.add(footerPanel, BorderLayout.SOUTH);
@@ -308,5 +317,18 @@ public class ParkingGridFrame extends JFrame {
         UserDashboardFrame dashboardFrame = new UserDashboardFrame(currentUser);
         dashboardFrame.setVisible(true);
         dispose();
+    }
+
+    private void returnToLogin() {
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "Return to the main login page?",
+                "Confirm Exit",
+                JOptionPane.YES_NO_OPTION);
+
+        if (confirm == JOptionPane.YES_OPTION) {
+            MainLoginFrame loginFrame = new MainLoginFrame();
+            loginFrame.setVisible(true);
+            dispose();
+        }
     }
 }
